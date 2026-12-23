@@ -1,73 +1,199 @@
+'use strict';
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-const grid = 20;
-const size = canvas.width / grid;
+const scoreElement = document.getElementById('score');
+const messageElement = document.getElementById('message');
+const pauseButton = document.getElementById('pauseButton');
+const restartButton = document.getElementById('restartButton');
 
-let snake = [{ x: 8, y: 10 }];
-let dx = 1, dy = 0;
-let food = {};
-let score = 0;
-document.getElementById('score').textContent = `Score: ${score}`;
+const grid = 20;
+const cell = canvas.width / grid;
+const startSpeed = 200;
+const minSpeed = 90;
+
+let snake;
+let dx;
+let dy;
+let nextDx;
+let nextDy;
+let food;
+let score;
+let bestScore = 0;
+let speed;
+let paused;
+let gameOver;
+let timerId = null;
 
 const logoImg = new Image();
-logoImg.src = '/ethos-logo.png';
+// Relative path so the game also works from a GitHub Pages project subpath.
+logoImg.src = 'ethos-logo.png';
 
 function placeFood() {
-  food.x = Math.floor(Math.random() * grid);
-  food.y = Math.floor(Math.random() * grid);
+  const occupied = new Set(snake.map((segment) => segment.x + ',' + segment.y));
+  const freeCells = [];
+  for (let x = 0; x < grid; x += 1) {
+    for (let y = 0; y < grid; y += 1) {
+      if (!occupied.has(x + ',' + y)) freeCells.push({ x, y });
+    }
+  }
+  food = freeCells.length
+    ? freeCells[Math.floor(Math.random() * freeCells.length)]
+    : null;
 }
-placeFood();
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'ArrowUp' && dy !== 1) { dx = 0; dy = -1; }
-  if (e.key === 'ArrowDown' && dy !== -1) { dx = 0; dy = 1; }
-  if (e.key === 'ArrowLeft' && dx !== 1) { dx = -1; dy = 0; }
-  if (e.key === 'ArrowRight' && dx !== -1) { dx = 1; dy = 0; }
+function renderScore() {
+  scoreElement.textContent = 'Score: ' + score + ' · Best: ' + bestScore;
+}
+
+function resetGame() {
+  snake = [{ x: 8, y: 10 }];
+  dx = 1;
+  dy = 0;
+  nextDx = 1;
+  nextDy = 0;
+  score = 0;
+  speed = startSpeed;
+  paused = false;
+  gameOver = false;
+  pauseButton.textContent = 'Pause';
+  messageElement.textContent = '';
+  placeFood();
+  renderScore();
+  draw();
+  schedule();
+}
+
+function schedule() {
+  if (timerId !== null) clearTimeout(timerId);
+  if (!paused && !gameOver) {
+    timerId = setTimeout(gameLoop, speed);
+  }
+}
+
+function setDirection(newDx, newDy) {
+  // Ignore direct reversals against the direction that will be applied next.
+  if (newDx === -nextDx && newDy === -nextDy) return;
+  if (newDx === nextDx && newDy === nextDy) return;
+  nextDx = newDx;
+  nextDy = newDy;
+}
+
+document.addEventListener('keydown', (event) => {
+  const key = event.key;
+  if (key === 'ArrowUp') { setDirection(0, -1); event.preventDefault(); }
+  if (key === 'ArrowDown') { setDirection(0, 1); event.preventDefault(); }
+  if (key === 'ArrowLeft') { setDirection(-1, 0); event.preventDefault(); }
+  if (key === 'ArrowRight') { setDirection(1, 0); event.preventDefault(); }
+  if (key === ' ') { togglePause(); event.preventDefault(); }
 });
 
+let touchStartX = null;
+let touchStartY = null;
+canvas.addEventListener('touchstart', (event) => {
+  const touch = event.changedTouches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}, { passive: true });
+
+canvas.addEventListener('touchend', (event) => {
+  if (touchStartX === null || touchStartY === null) return;
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - touchStartX;
+  const deltaY = touch.clientY - touchStartY;
+  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 24) return;
+  if (Math.abs(deltaX) > Math.abs(deltaY)) {
+    setDirection(deltaX > 0 ? 1 : -1, 0);
+  } else {
+    setDirection(0, deltaY > 0 ? 1 : -1);
+  }
+  touchStartX = null;
+  touchStartY = null;
+}, { passive: true });
+
+function togglePause() {
+  if (gameOver) return;
+  paused = !paused;
+  pauseButton.textContent = paused ? 'Resume' : 'Pause';
+  messageElement.textContent = paused ? 'Paused' : '';
+  schedule();
+}
+
+pauseButton.addEventListener('click', togglePause);
+restartButton.addEventListener('click', resetGame);
+
 function draw() {
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = '#0b1020';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // gambar food sebagai logo
-  ctx.drawImage(logoImg, food.x * size, food.y * size, size, size);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+  for (let i = 1; i < grid; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(i * cell, 0);
+    ctx.lineTo(i * cell, canvas.height);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i * cell);
+    ctx.lineTo(canvas.width, i * cell);
+    ctx.stroke();
+  }
 
-  // gambar snake: kepala dengan tulisan
-  snake.forEach((seg, i) => {
-    ctx.fillStyle = i === 0 ? '#0f9' : '#0c6';
-    ctx.fillRect(seg.x * size, seg.y * size, size, size);
-
-    if (i === 0) {
-      ctx.fillStyle = '#000';
-      ctx.font = '12px sans-serif';
-      ctx.fillText('Wen Code', seg.x * size + 2, seg.y * size + size - 2);
+  if (food) {
+    if (logoImg.complete && logoImg.naturalWidth > 0) {
+      ctx.drawImage(logoImg, food.x * cell, food.y * cell, cell, cell);
+    } else {
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(food.x * cell + cell / 2, food.y * cell + cell / 2, cell / 2 - 2, 0, Math.PI * 2);
+      ctx.fill();
     }
+  }
+
+  snake.forEach((segment, index) => {
+    ctx.fillStyle = index === 0 ? '#34d399' : '#059669';
+    ctx.fillRect(segment.x * cell + 1, segment.y * cell + 1, cell - 2, cell - 2);
   });
 }
 
+function endGame(text) {
+  gameOver = true;
+  bestScore = Math.max(bestScore, score);
+  renderScore();
+  messageElement.textContent = text + ' Final score: ' + score + '. Press Restart to play again.';
+  if (timerId !== null) clearTimeout(timerId);
+  timerId = null;
+}
+
 function update() {
+  dx = nextDx;
+  dy = nextDy;
   const head = { x: snake[0].x + dx, y: snake[0].y + dy };
 
-  // cek dinding atau tubrukan diri
-  if (head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid ||
-      snake.some(s => s.x === head.x && s.y === head.y)) {
-    return alert(`Game Over! Score: ${score}`), snake = [{ x:8, y:10 }], dx = 1, dy = 0, score = 0, placeFood();
+  const hitsWall = head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid;
+  const hitsSelf = snake.some((segment) => segment.x === head.x && segment.y === head.y);
+  if (hitsWall || hitsSelf) {
+    endGame('Game over.');
+    return;
   }
 
   snake.unshift(head);
-  if (head.x === food.x && head.y === food.y) {
-    score++;
-    document.getElementById('score').textContent = `Score: ${score}`;
+  if (food && head.x === food.x && head.y === food.y) {
+    score += 1;
+    bestScore = Math.max(bestScore, score);
+    if (score % 5 === 0) speed = Math.max(minSpeed, speed - 15);
+    renderScore();
     placeFood();
+    if (!food) endGame('You filled the board. You win!');
   } else {
     snake.pop();
   }
 }
 
 function gameLoop() {
+  if (paused || gameOver) return;
   update();
   draw();
-  setTimeout(gameLoop, 200);
+  schedule();
 }
 
-gameLoop();
+resetGame();

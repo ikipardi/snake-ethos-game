@@ -1,82 +1,40 @@
-/* Reset & full-height for flex centering */
-html, body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}
-
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
 body {
+  min-height: 100vh;
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
-  background-image:
-    url('images/meme3.jpg'),
-    url('images/meme2.jpg'),
-    url('images/meme1.jpg');
-  background-repeat: repeat, repeat, repeat;
-  background-position: center center;
-  background-size: 200px 200px, 180px 180px, 160px 160px;
-  font-family: sans-serif;
-  color: #fff;
+  padding: 24px 16px;
+  background: radial-gradient(circle at top, #1e293b 0, #0b1020 55%);
+  font-family: Arial, Helvetica, sans-serif;
+  color: #f8fafc;
   text-align: center;
 }
-
-/* Judul */
-h1 {
-  color: #0f9;
-  margin-bottom: 8px;
-}
-
-/* Score box styling */
+.game { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(92vw, 440px); }
+h1 { margin: 0; color: #34d399; font-size: clamp(1.6rem, 6vw, 2.2rem); }
 .score-box {
-  position: relative;
-  display: inline-block;
-  background: rgba(0, 0, 0, 0.6);
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 1.2rem;
-  color: #fff;
-  font-weight: bold;
-  text-shadow:
-    2px 2px 0 #000,
-   -2px -2px 0 #000,
-    2px -2px 0 #000,
-   -2px 2px 0 #000;
-  margin-bottom: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  font-size: 1.05rem; font-weight: bold;
 }
-
-/* Canvas (game area) */
 canvas {
-  border: 2px solid #0f9;
-  background: transparent; /* memperlihatkan meme di belakang */
+  width: min(92vw, 400px); height: auto; aspect-ratio: 1;
+  border: 2px solid #34d399; border-radius: 8px;
+  background: #0b1020; touch-action: none;
 }
-
-/* Credit section styling */
+.message { min-height: 1.4em; margin: 0; color: #fda4af; font-weight: bold; }
+.controls { display: flex; gap: 10px; }
+.controls button {
+  padding: 9px 18px; border: 0; border-radius: 999px;
+  background: #059669; color: #fff; font-size: 0.95rem; font-weight: bold; cursor: pointer;
+}
+.controls button:hover, .controls button:focus-visible { background: #047857; }
+.instructions { margin: 0; color: #cbd5e1; font-size: 0.92rem; line-height: 1.5; }
 .credit {
-  position: relative;
-  display: inline-block;
-  background: rgba(0, 0, 0, 0.6);
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  color: #ddd;
-  text-shadow:
-    2px 2px 0 #000,
-   -2px -2px 0 #000,
-    2px -2px 0 #000,
-   -2px 2px 0 #000;
-  margin-top: 12px;
+  padding: 6px 12px; border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85); color: #cbd5e1; font-size: 0.9rem;
 }
-
-.credit a {
-  color: #0f9;
-  text-decoration: none;
-}
-
-.credit a:hover {
-  text-decoration: underline;
-}
-
-
-
+.credit a { color: #34d399; text-decoration: none; }
+.credit a:hover, .credit a:focus-visible { text-decoration: underline; }

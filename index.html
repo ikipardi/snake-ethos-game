@@ -2,16 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Snake EthOS Game - a small browser snake game built with HTML, CSS, and vanilla JavaScript." />
   <title>Snake EthOS Game</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>🐍 Snake EthOS Game!</h1>
-  <div class="score-box" id="score">Score: 0</div>
-  <canvas id="gameCanvas" width="400" height="400"></canvas>
-  <div class="credit">
-    Game by <a href="https://x.com/AirdropFarid" target="_blank">@airdropfarid</a>
-  </div>
+  <main class="game">
+    <h1>Snake EthOS Game</h1>
+    <div class="score-box" id="score" aria-live="polite">Score: 0</div>
+    <canvas id="gameCanvas" width="400" height="400" aria-label="Snake game board"></canvas>
+    <p class="message" id="message" aria-live="polite"></p>
+    <div class="controls">
+      <button type="button" id="pauseButton">Pause</button>
+      <button type="button" id="restartButton">Restart</button>
+    </div>
+    <p class="instructions">Use the arrow keys or swipe on the board to steer. Press Space to pause.</p>
+    <div class="credit">
+      Game by <a href="https://x.com/airdropfarid" target="_blank" rel="noopener noreferrer">@airdropfarid</a>
+    </div>
+  </main>
   <script src="script.js"></script>
 </body>
 </html>
