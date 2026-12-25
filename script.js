@@ -15,8 +15,7 @@ const minSpeed = 90;
 let snake;
 let dx;
 let dy;
-let nextDx;
-let nextDy;
+let directionQueue;
 let food;
 let score;
 let bestScore = 0;
@@ -50,8 +49,7 @@ function resetGame() {
   snake = [{ x: 8, y: 10 }];
   dx = 1;
   dy = 0;
-  nextDx = 1;
-  nextDy = 0;
+  directionQueue = [];
   score = 0;
   speed = startSpeed;
   paused = false;
@@ -72,11 +70,14 @@ function schedule() {
 }
 
 function setDirection(newDx, newDy) {
-  // Ignore direct reversals against the direction that will be applied next.
-  if (newDx === -nextDx && newDy === -nextDy) return;
-  if (newDx === nextDx && newDy === nextDy) return;
-  nextDx = newDx;
-  nextDy = newDy;
+  // Queue turns and validate each against the last queued direction, so two
+  // quick inputs inside one tick cannot combine into a 180-degree reversal.
+  const last = directionQueue.length
+    ? directionQueue[directionQueue.length - 1]
+    : { x: dx, y: dy };
+  if (newDx === -last.x && newDy === -last.y) return;
+  if (newDx === last.x && newDy === last.y) return;
+  if (directionQueue.length < 3) directionQueue.push({ x: newDx, y: newDy });
 }
 
 document.addEventListener('keydown', (event) => {
@@ -85,7 +86,7 @@ document.addEventListener('keydown', (event) => {
   if (key === 'ArrowDown') { setDirection(0, 1); event.preventDefault(); }
   if (key === 'ArrowLeft') { setDirection(-1, 0); event.preventDefault(); }
   if (key === 'ArrowRight') { setDirection(1, 0); event.preventDefault(); }
-  if (key === ' ') { togglePause(); event.preventDefault(); }
+  if (key === ' ' && !event.repeat) { togglePause(); event.preventDefault(); }
 });
 
 let touchStartX = null;
@@ -165,12 +166,19 @@ function endGame(text) {
 }
 
 function update() {
-  dx = nextDx;
-  dy = nextDy;
+  if (directionQueue.length) {
+    const next = directionQueue.shift();
+    dx = next.x;
+    dy = next.y;
+  }
   const head = { x: snake[0].x + dx, y: snake[0].y + dy };
 
   const hitsWall = head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid;
-  const hitsSelf = snake.some((segment) => segment.x === head.x && segment.y === head.y);
+  // The tail cell vacates this tick unless the snake is about to eat, so
+  // moving into the current tail position is legal and must not end the game.
+  const willEat = food && head.x === food.x && head.y === food.y;
+  const bodyToCheck = willEat ? snake : snake.slice(0, -1);
+  const hitsSelf = bodyToCheck.some((segment) => segment.x === head.x && segment.y === head.y);
   if (hitsWall || hitsSelf) {
     endGame('Game over.');
     return;
