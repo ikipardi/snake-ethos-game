@@ -1,3 +1,14 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# Secrets and local config — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+.vscode/
+.idea/
+node_modules/
